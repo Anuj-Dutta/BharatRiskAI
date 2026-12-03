@@ -1,7 +1,7 @@
 BharatRiskAI dataset audit
 
-Files: 65
-File types: {'HDF5': 43, 'GeoTIFF': 22, 'NetCDF': 0}
+Files: 66
+File types: {'HDF5': 43, 'GeoTIFF': 23, 'NetCDF': 0}
 Timestamps: 2
 Time range: ['2020-04-01T00:15:13+00:00', '2020-04-01T00:45:14+00:00']
 IMDAA available: True
@@ -15,6 +15,7 @@ Missing/blocked sources:
 
 Files inspected:
 - data\dem\BharatRiskAI_WestBengal_DEM_GLO30.tif (GeoTIFF, 325165920 bytes, 1 variables)
+- data\dem\kolkata_dem.tif (GeoTIFF, 1020629934 bytes, 1 variables)
 - data\dem\raw\Copernicus_DSM_COG_10_N21_00_E087_00_DEM.tif (GeoTIFF, 19866434 bytes, 1 variables)
 - data\dem\raw\Copernicus_DSM_COG_10_N21_00_E088_00_DEM.tif (GeoTIFF, 14806162 bytes, 1 variables)
 - data\dem\raw\Copernicus_DSM_COG_10_N21_00_E089_00_DEM.tif (GeoTIFF, 8968468 bytes, 1 variables)

@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { LocateFixed, MapPinned, RefreshCw, Search, ShieldAlert, Users, Waves, CloudRain } from 'lucide-react';
 import RiskMap from '../components/map/RiskMap';
-import CitizenReportForm from '../components/reports/CitizenReportForm';
 import EmergencyForm from '../components/emergency/EmergencyForm';
 import EarlyWarningBanner from '../components/nowcast/EarlyWarningBanner';
 import NowcastTimeline from '../components/nowcast/NowcastTimeline';
@@ -220,9 +219,8 @@ export default function Dashboard(){
         </aside>
       </section>
 
-      {/* Downstream Ground Intelligence & Emergency SOS */}
+      {/* Emergency SOS */}
       <section className="forms-grid">
-        <CitizenReportForm onSubmitted={refresh} />
         <EmergencyForm onSubmitted={refresh} />
       </section>
     </div>

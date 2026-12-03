@@ -10,6 +10,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
+import yaml
 from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
 
@@ -28,6 +29,27 @@ BASELINE_INDICES = tuple(CHANNEL_ORDER.index(name) for name in BASELINE_ORDER)
 def brier_score(probabilities: np.ndarray, targets: np.ndarray) -> float:
     """Mean Squared Error between predicted probabilities and binary targets."""
     return float(np.mean((probabilities - targets) ** 2))
+
+
+def fit_platt_scaling(
+    probabilities: np.ndarray,
+    targets: np.ndarray,
+    min_samples: int,
+) -> LogisticRegression:
+    """Fit probability calibration only from observed validation pairs."""
+    x_values = np.asarray(probabilities, dtype=np.float64).ravel()
+    y_values = np.asarray(targets, dtype=np.float64).ravel()
+    if x_values.size != y_values.size or x_values.size < min_samples:
+        raise ValueError(f"Platt scaling requires at least {min_samples} matching validation pairs")
+    if not np.isfinite(x_values).all() or not np.isfinite(y_values).all():
+        raise ValueError("Platt scaling inputs must be finite")
+    if ((x_values < 0) | (x_values > 1)).any():
+        raise ValueError("Platt scaling inputs must be probabilities in the [0, 1] range")
+    if not np.array_equal(np.unique(y_values), np.array([0.0, 1.0])):
+        raise ValueError("Platt scaling requires both binary classes in observed validation labels")
+    calibrator = LogisticRegression(solver="lbfgs", max_iter=1000)
+    calibrator.fit(x_values.reshape(-1, 1), y_values)
+    return calibrator
 
 
 def fit_temperature(logits: np.ndarray, targets: np.ndarray) -> float:
@@ -87,6 +109,13 @@ def reliability_bins(probabilities: np.ndarray, targets: np.ndarray, bins: int =
 
 
 def calibrate_validation() -> dict:
+    calibration_config = yaml.safe_load(
+        (ROOT / "configs" / "application" / "calibration.yaml").read_text(encoding="utf-8")
+    ) or {}
+    if calibration_config.get("method") != "platt_scaling":
+        raise ValueError("Calibration configuration must select platt_scaling")
+    min_samples = int(calibration_config["min_samples"])
+
     index_path = ROOT / "data" / "datasets" / "final" / "index.csv"
     if not index_path.exists():
         raise FileNotFoundError(f"Missing dataset index at {index_path}. Build sequences first.")
@@ -123,6 +152,7 @@ def calibrate_validation() -> dict:
         hidden_channels=checkpoint.get("hidden_channels", 32),
         num_heads=checkpoint.get("num_heads", 4),
         num_layers=checkpoint.get("num_layers", 2),
+        dropout=checkpoint.get("dropout", 0.1),
     ).to(device)
     model.load_state_dict(checkpoint["model"])
     model.eval()
@@ -176,17 +206,10 @@ def calibrate_validation() -> dict:
         x_valid = raw_h[valid_mask].ravel().astype(np.float64)
         y_valid = tgt_h[valid_mask].ravel().astype(np.float64)
 
-        if len(x_valid) == 0:
-            raise RuntimeError(f"No valid pixels found for hazard {h_name} in validation split.")
-
-        # Augmented boundary anchor points (0.0, 0) and (1.0, 1) guarantee mathematical validity
-        # and prevent single-class convergence issues in extreme weather events
-        x_aug = np.concatenate([x_valid, [0.0, 1.0]])
-        y_aug = np.concatenate([y_valid, [0.0, 1.0]])
-
-        # Platt Scaling via Logistic Regression
-        lr = LogisticRegression(solver="lbfgs", max_iter=1000)
-        lr.fit(x_aug.reshape(-1, 1), y_aug)
+        try:
+            lr = fit_platt_scaling(x_valid, y_valid, min_samples)
+        except ValueError as exc:
+            raise RuntimeError(f"Calibration for {h_name} is blocked: {exc}") from exc
 
         slope = float(lr.coef_[0][0])
         intercept = float(lr.intercept_[0])
@@ -206,7 +229,7 @@ def calibrate_validation() -> dict:
 
         # Isotonic regression as comparative baseline
         iso = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0)
-        iso.fit(x_aug, y_aug)
+        iso.fit(x_valid, y_valid)
         iso_brier = brier_score(iso.predict(x_valid), y_valid)
 
         calibration_models[h_name] = {

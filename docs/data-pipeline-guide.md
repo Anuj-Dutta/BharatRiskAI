@@ -67,7 +67,19 @@ Satellite WV is stored as calibrated radiance and is never mislabeled as IWV. IM
 
 Current label counts (see `reports/label_statistics.json`): 0 confirmed labels; 47 thunderstorm proxy positives; 1 cloudburst proxy negative; 99 unknown records; 49 spatial label grids. Proxy labels are deterministic rules on observations and are never presented as observed events or as model output.
 
-`datasets/build_sequences.py` requires spatial label grids and event/date-separated samples (target = history through T plus +2h..+6h horizons). It refuses to expand scalar labels into spatial truth, refuses random frame splits, and refuses to run while any target is unknown. With fewer than three independent event/date groups, no train/validation/test split is created. `training/fit_normalization.py` fits scalers on training samples only. Calibration fits temperature scaling on validation predictions only; threshold selection optimizes CSI on validation only; evaluation uses untouched test predictions with the validation-selected thresholds (never a default 0.5).
+`datasets/build_sequences.py` requires spatial label grids and date-separated
+samples (history through T, with +2h..+6h targets). It uses the configured
+historical window in `configs/application/training.yaml`, refuses to expand
+scalar labels into spatial truth, refuses random frame splits, and refuses to
+run while any target is unknown. Whole dates are assigned chronologically:
+approximately 80% to the development partition and 20% to a locked test
+partition. Validation is split from the development dates for early stopping
+and calibration. With fewer than three independent date groups, no
+train/validation/test split is created.
+`training/fit_normalization.py` fits scalers on training samples only.
+Calibration fits temperature scaling on validation predictions only; threshold
+selection optimizes CSI on validation only; evaluation uses untouched test
+predictions with the validation-selected thresholds (never a default 0.5).
 
 ```powershell
 python scripts/run_pipeline.py --stage sequence
@@ -90,7 +102,17 @@ Current stage results (all intentional, reproducible hard stops):
 | thresholds | blocked: no validation predictions; `configs/application/alerts.yaml` thresholds stay null | `reports/threshold_selection.json` |
 | evaluate | blocked: no test predictions | `reports/test_metrics.json` / `.csv` |
 
-Training (`scripts/training/train_multitask.py`) includes deterministic seeds, CPU/CUDA support, optional `--amp` mixed precision, focal loss with a positive-class weight derived from the actual training-label imbalance, early stopping (`--patience`), checkpointing to `models/checkpoints/best.pt`, and validation loss/Brier metrics per epoch. A smoke test may only run after `dataset_validation.json` reports no critical failures; it must never be reported as a trained or evaluated model.
+Training (`scripts/training/train_multitask.py`) reads reproducible optimizer
+and model settings from `configs/application/training.yaml` and
+`configs/application/model.yaml`. It supports deterministic CPU/CUDA runs,
+optional CUDA mixed precision, early stopping (`patience`), checkpointing to
+`models/checkpoints/best.pt`, and validation loss/Brier metrics per epoch.
+The configured objective is masked Brier loss: unknown pixels are excluded,
+and hazards without known pixels in a batch do not reduce the loss. This
+proper scoring rule is suitable for the network's probability outputs and
+keeps their calibration meaningful. A smoke test may only run after
+`dataset_validation.json` reports no critical failures; it must never be
+reported as a trained or evaluated model.
 
 Historical replay:
 

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-07T02:26:27.039954+00:00",
+  "generated_at": "2026-12-03T14:14:28.817623+00:00",
   "project_root": "C:\\Users\\datta\\BharatRiskAI",
   "study_region": {
     "west": 85.7,
@@ -8,10 +8,10 @@
     "north": 27.2
   },
   "summary": {
-    "file_count": 65,
+    "file_count": 66,
     "file_type_counts": {
       "HDF5": 43,
-      "GeoTIFF": 22,
+      "GeoTIFF": 23,
       "NetCDF": 0
     },
     "timestamp_count": 2,
@@ -69,6 +69,49 @@
             "nodata": -9999.0
           },
           "missing_value_percentage": 67.54087529365643
+        }
+      ]
+    },
+    {
+      "path": "data\\dem\\kolkata_dem.tif",
+      "file_type": "GeoTIFF",
+      "size_bytes": 1020629934,
+      "timestamps": [],
+      "spatial_extent": {
+        "left": 84.99986111111112,
+        "bottom": 21.000138888888888,
+        "right": 89.99986111111112,
+        "top": 28.000138888888888
+      },
+      "crs": "EPSG:4326",
+      "spatial_resolution": [
+        0.0002777777777777778,
+        0.0002777777777777778
+      ],
+      "coordinate_structure": {
+        "transform": [
+          0.0002777777777777778,
+          0.0,
+          84.99986111111112,
+          0.0,
+          -0.0002777777777777778,
+          28.000138888888888,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "width": 18000,
+        "height": 25200
+      },
+      "variables": [
+        {
+          "band": 1,
+          "dtype": "float32",
+          "units": null,
+          "fill_values": {
+            "nodata": null
+          },
+          "missing_value_percentage": 0.0
         }
       ]
     },

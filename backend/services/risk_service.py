@@ -19,7 +19,7 @@ def contribution_breakdown(zone: dict) -> dict[str, float]:
         "low_elevation": max(0, (20 - zone["elevation"]) / 20) * 15,
         "poor_drainage": max(0, (100 - zone["drainage_score"]) / 100) * 20,
         "population_exposure": min(zone["population_density"] / 32000, 1) * 10,
-        "history_and_reports": min((zone["historical_flood_count"] * 2 + zone["citizen_report_count"] * 5) / 40, 1) * 5,
+        "historical_floods": min(zone["historical_flood_count"] / 20, 1) * 5,
     }
     total = sum(raw.values()) or 1
     return {key: round(value * 100 / total, 1) for key, value in raw.items()}
@@ -32,7 +32,7 @@ def heuristic_score(zone: dict) -> float:
         + max(0, (20 - zone["elevation"]) / 20) * 15
         + max(0, (100 - zone["drainage_score"]) / 100) * 20
         + min(zone["population_density"] / 32000, 1) * 10
-        + min((zone["historical_flood_count"] * 2 + zone["citizen_report_count"] * 5) / 40, 1) * 5
+        + min(zone["historical_flood_count"] / 20, 1) * 5
     )
     return round(max(0, min(100, score)), 1)
 
@@ -55,14 +55,13 @@ def calculate_zone_score(zone: dict) -> tuple[float, str, float]:
                 "drainage_score": zone["drainage_score"],
                 "population_density": zone["population_density"],
                 "historical_flood_count": zone["historical_flood_count"],
-                "citizen_report_count": zone["citizen_report_count"],
             })
             return pred["risk_score"], pred["risk_category"], pred["confidence"]
         except Exception:
             pass
     score = heuristic_score(zone)
     category = risk_category(score)
-    confidence = 0.82 if zone["citizen_report_count"] else 0.76
+    confidence = 0.76
     return score, category, confidence
 
 
@@ -89,7 +88,6 @@ def zone_payload(zone: dict) -> dict:
         "population_density": zone["population_density"],
         "population": zone["population"],
         "historical_flood_count": zone["historical_flood_count"],
-        "citizen_report_count": zone["citizen_report_count"],
         "risk_score": zone["risk_score"],
         "risk_category": zone["risk_category"],
         "area_km2": zone["area_km2"],

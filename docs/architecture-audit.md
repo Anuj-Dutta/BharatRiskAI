@@ -7,14 +7,14 @@
 | Area | Observed location | Runtime role |
 |---|---|---|
 | API service | [`backend/main.py`](../backend/main.py) | FastAPI application, middleware, startup artifact validation, route registration |
-| API routes | [`backend/api/`](../backend/api/) | Health, dashboard, nowcast, zones, reports, emergencies, recommendations, satellite |
-| Domain services | [`backend/services/`](../backend/services/) | Risk, nowcast, reports, emergencies, recommendations, state, geospatial, alerts |
+| API routes | [`backend/api/`](../backend/api/) | Health, dashboard, nowcast, zones, emergencies, recommendations, satellite |
+| Domain services | [`backend/services/`](../backend/services/) | Risk, nowcast, emergencies, recommendations, state, geospatial, alerts |
 | Provider ingestion | [`ingestion/`](../ingestion/) | Weather, INSAT, IMDAA, QPE, satellite, elevation, DEM, population, drainage, flood-history adapters |
 | ML runtime | [`ml/nowcasting/`](../ml/nowcasting/), [`ml/models/`](../ml/models/) and [`deep_learning/architectures/`](../deep_learning/architectures/) | Feature construction, checkpoint loading, multi-task inference, neural architectures and baseline/risk model loading |
 | Offline/training pipeline | [`ml/preprocessing/`](../ml/preprocessing/), [`ml/training/`](../ml/training/), [`scripts/`](../scripts/) | Dataset validation, feature transforms, training, calibration, evaluation, replay |
-| Scheduled worker | [`worker/worker.py`](../worker/worker.py) | Periodic satellite/weather sync, risk update, report processing, alert processing |
+| Scheduled worker | [`worker/worker.py`](../worker/worker.py) | Periodic satellite/weather sync, risk update, alert processing |
 | Persistence | [`backend/database/`](../backend/database/), [`backend/database/schema/supabase_schema.sql`](../backend/database/schema/supabase_schema.sql), [`database/`](../database/) | Supabase remote client with local fallback; schema and seed/init assets |
-| Web UI | [`frontend/src/`](../frontend/src/) | React dashboard, stores, API clients, offline queues, map and emergency/report views |
+| Web UI | [`frontend/src/`](../frontend/src/) | React dashboard, stores, API clients, offline queues, map and emergency views |
 | Deployment | [`docker-compose.yml`](../docker-compose.yml), [`infra/`](../infra/) | Backend container, Vite-built nginx frontend, reverse proxy |
 
 ## Observed runtime flow
@@ -26,7 +26,7 @@ flowchart LR
     INSAT["INSAT/MOSDAC products"]
     QPE["QPE products"]
     GEO["DEM / elevation / drainage / population / flood history"]
-    CITIZEN["Citizen reports and emergencies"]
+    EMERGENCY["Emergency events"]
     ARTIFACTS["models/checkpoints/best.pt\nmodels/preprocessing/scaler.json"]
   end
 
@@ -72,7 +72,7 @@ flowchart LR
   SERVICES --> ENGINE
   ENGINE --> SERVICES
   SERVICES --> ALERTS
-  CITIZEN --> NGINX
+  EMERGENCY --> NGINX
   NGINX --> REACT
   REACT --> STORES
   STORES --> API

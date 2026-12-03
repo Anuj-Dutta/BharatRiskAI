@@ -2,7 +2,7 @@ import { Activity, AlertTriangle, BarChart3, BookOpen, RadioTower, Settings } fr
 import { useUiStore } from '../../store/uiStore';
 
 const items = [
-  ['Dashboard', Activity], ['Risk Analysis', BarChart3], ['Reports', AlertTriangle], ['Emergency Center', RadioTower], ['Settings', Settings], ['Project Details', BookOpen],
+  ['Dashboard', Activity], ['Risk Analysis', BarChart3], ['Emergency Center', RadioTower], ['Settings', Settings], ['Project Details', BookOpen],
 ];
 
 export default function Sidebar() {

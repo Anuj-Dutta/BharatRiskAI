@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="1200" viewBox="0 0 1700 1200" role="img" aria-labelledby="title description">
+  <title id="title">BharatRisk AI target design compared with existing hazard platforms</title>
+  <desc id="description">A capability matrix comparing BharatRisk AI's planned scope with Google Flood Forecasting, Copernicus GloFAS, and NASA LHASA. No accuracy scores are shown.</desc>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; fill: #172033; }
+    .title { font-size: 34px; font-weight: 700; }
+    .subtitle { font-size: 19px; fill: #4b5563; }
+    .header { font-size: 19px; font-weight: 700; fill: #fff; }
+    .rowhead { font-size: 18px; font-weight: 700; }
+    .cell { font-size: 17px; }
+    .small { font-size: 14px; fill: #4b5563; }
+    .tiny { font-size: 12px; fill: #526071; }
+  </style>
+  <rect width="1700" height="1200" fill="#f4f7fb"/>
+  <text class="title" x="55" y="65">BharatRisk AI vs. existing hazard platforms</text>
+  <text class="subtitle" x="55" y="103">Capability comparison of BharatRisk AI's intended design — not a model-accuracy or achieved-results comparison</text>
+  <rect x="55" y="130" width="18" height="18" rx="3" fill="#dbeafe" stroke="#2563eb"/>
+  <text class="small" x="82" y="145">BharatRisk AI target design</text>
+  <rect x="300" y="130" width="18" height="18" rx="3" fill="#e8edf3" stroke="#cbd5e1"/>
+  <text class="small" x="327" y="145">Existing system's documented scope</text>
+
+  <g>
+    <rect x="55" y="180" width="1590" height="82" rx="10" fill="#15304b"/>
+    <rect x="55" y="180" width="205" height="82" rx="10" fill="#10263b"/>
+    <text class="header" x="75" y="228">Dimension</text>
+    <text class="header" x="278" y="213">BharatRisk AI</text>
+    <text class="small" x="278" y="240" fill="#dbeafe">TARGET DESIGN</text>
+    <text class="header" x="623" y="228">Google Flood Forecasting</text>
+    <text class="header" x="974" y="228">Copernicus GloFAS</text>
+    <text class="header" x="1324" y="228">NASA LHASA</text>
+  </g>
+
+  <g>
+    <rect x="55" y="262" width="1590" height="125" fill="#fff" stroke="#d8e0ea"/>
+    <rect x="55" y="262" width="205" height="125" fill="#eaf0f6" stroke="#d8e0ea"/>
+    <rect x="260" y="262" width="345" height="125" fill="#dbeafe" stroke="#b8d5fa"/>
+    <text class="rowhead" x="75" y="310">Hazard focus</text>
+    <text class="cell" x="278" y="297"><tspan x="278">Thunderstorm, cloudburst,</tspan><tspan x="278" dy="24">and flash-flood risk</tspan></text>
+    <text class="cell" x="623" y="297"><tspan x="623">Riverine floods and</tspan><tspan x="623" dy="24">urban flash floods</tspan></text>
+    <text class="cell" x="974" y="297"><tspan x="974">Riverine flood</tspan><tspan x="974" dy="24">awareness / forecasting</tspan></text>
+    <text class="cell" x="1324" y="297"><tspan x="1324">Landslide hazard</tspan><tspan x="1324" dy="24">and exposure</tspan></text>
+  </g>
+
+  <g>
+    <rect x="55" y="387" width="1590" height="125" fill="#f9fbfd" stroke="#d8e0ea"/>
+    <rect x="55" y="387" width="205" height="125" fill="#eaf0f6" stroke="#d8e0ea"/>
+    <rect x="260" y="387" width="345" height="125" fill="#dbeafe" stroke="#b8d5fa"/>
+    <text class="rowhead" x="75" y="437"><tspan x="75">Target forecast</tspan><tspan x="75" dy="24">horizon</tspan></text>
+    <text class="cell" x="278" y="430"><tspan x="278">+2 h to +6 h</tspan><tspan x="278" dy="24">(project target)</tspan></text>
+    <text class="cell" x="623" y="420"><tspan x="623">Up to 7 days for riverine</tspan><tspan x="623" dy="24">floods; up to 24 h for</tspan><tspan x="623" dy="24">urban flash floods</tspan></text>
+    <text class="cell" x="974" y="430"><tspan x="974">Up to 15 days</tspan><tspan x="974" dy="24">(medium / extended range)</tspan></text>
+    <text class="cell" x="1324" y="430"><tspan x="1324">Near-real-time</tspan><tspan x="1324" dy="24">nowcast; no comparable</tspan><tspan x="1324" dy="24">lead-time target cited</tspan></text>
+  </g>
+
+  <g>
+    <rect x="55" y="512" width="1590" height="190" fill="#fff" stroke="#d8e0ea"/>
+    <rect x="55" y="512" width="205" height="190" fill="#eaf0f6" stroke="#d8e0ea"/>
+    <rect x="260" y="512" width="345" height="190" fill="#dbeafe" stroke="#b8d5fa"/>
+    <text class="rowhead" x="75" y="570"><tspan x="75">Inputs and</tspan><tspan x="75" dy="24">approach</tspan></text>
+    <text class="cell" x="278" y="545"><tspan x="278">INSAT-3DR imagery + QPE,</tspan><tspan x="278" dy="24">IMDAA atmospheric fields,</tspan><tspan x="278" dy="24">terrain, and authoritative</tspan><tspan x="278" dy="24">event labels; ML nowcasting</tspan></text>
+    <text class="cell" x="623" y="545"><tspan x="623">AI hydrology and inundation</tspan><tspan x="623" dy="24">models; weather products,</tspan><tspan x="623" dy="24">river-gauge measurements,</tspan><tspan x="623" dy="24">and satellite imagery</tspan></text>
+    <text class="cell" x="974" y="545"><tspan x="974">ECMWF ensemble weather</tspan><tspan x="974" dy="24">forecasts drive the</tspan><tspan x="974" dy="24">LISFLOOD hydrological</tspan><tspan x="974" dy="24">model</tspan></text>
+    <text class="cell" x="1324" y="545"><tspan x="1324">Machine learning combines</tspan><tspan x="1324" dy="24">GPM satellite rainfall and</tspan><tspan x="1324" dy="24">SMAP soil-moisture data</tspan></text>
+  </g>
+
+  <g>
+    <rect x="55" y="702" width="1590" height="125" fill="#f9fbfd" stroke="#d8e0ea"/>
+    <rect x="55" y="702" width="205" height="125" fill="#eaf0f6" stroke="#d8e0ea"/>
+    <rect x="260" y="702" width="345" height="125" fill="#dbeafe" stroke="#b8d5fa"/>
+    <text class="rowhead" x="75" y="750"><tspan x="75">Geographic</tspan><tspan x="75" dy="24">scope</tspan></text>
+    <text class="cell" x="278" y="745"><tspan x="278">Kolkata-focused data</tspan><tspan x="278" dy="24">and study region</tspan></text>
+    <text class="cell" x="623" y="745"><tspan x="623">Global coverage</tspan><tspan x="623" dy="24">where data are available</tspan></text>
+    <text class="cell" x="974" y="745"><tspan x="974">Global river network</tspan><tspan x="974" dy="24">coverage</tspan></text>
+    <text class="cell" x="1324" y="745"><tspan x="1324">Global</tspan><tspan x="1324" dy="24">assessment</tspan></text>
+  </g>
+
+  <g>
+    <rect x="55" y="827" width="1590" height="145" fill="#fff" stroke="#d8e0ea"/>
+    <rect x="55" y="827" width="205" height="145" fill="#eaf0f6" stroke="#d8e0ea"/>
+    <rect x="260" y="827" width="345" height="145" fill="#dbeafe" stroke="#b8d5fa"/>
+    <text class="rowhead" x="75" y="875"><tspan x="75">Evidence /</tspan><tspan x="75" dy="24">operational</tspan><tspan x="75" dy="24">state</tspan></text>
+    <text class="cell" x="278" y="862"><tspan x="278">Prototype; supervised</tspan><tspan x="278" dy="24">training is blocked in the</tspan><tspan x="278" dy="24">readiness report (0 confirmed</tspan><tspan x="278" dy="24">labels)</tspan></text>
+    <text class="cell" x="623" y="862"><tspan x="623">Public operational</tspan><tspan x="623" dy="24">forecasts and alerts</tspan></text>
+    <text class="cell" x="974" y="862"><tspan x="974">Fully operational</tspan><tspan x="974" dy="24">since April 2018</tspan></text>
+    <text class="cell" x="1324" y="862"><tspan x="1324">Near-real-time</tspan><tspan x="1324" dy="24">hazard assessment</tspan></text>
+  </g>
+
+  <text class="small" x="55" y="1010">Interpretation: BharatRisk AI's column describes intended capability, not a validated result. Peers' published scope is not a like-for-like skill benchmark.</text>
+  <text class="tiny" x="55" y="1045">BharatRisk AI: README.md; docs/data-pipeline-guide.md; reports/data_readiness.md. Google Research: sites.research.google/gr/floodforecasting/</text>
+  <text class="tiny" x="55" y="1067">Copernicus GloFAS: global-flood.emergency.copernicus.eu/technical-information/glofas-30day/. NASA LHASA: gis.earthdata.nasa.gov (LHASA Overview).</text>
+  <text class="tiny" x="55" y="1138">All figures and capability descriptions are scope/horizon summaries; no accuracy, recall, or superiority claims are made.</text>
+</svg>

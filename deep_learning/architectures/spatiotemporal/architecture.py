@@ -59,7 +59,15 @@ class SpatiotemporalMTLNet(nn.Module):
        the five forecast horizons (2h, 3h, 4h, 5h, 6h).
     """
 
-    def __init__(self, input_channels: int = 13, baseline_channels: int = 6, hidden_channels: int = 32, num_heads: int = 4, num_layers: int = 2) -> None:
+    def __init__(
+        self,
+        input_channels: int = 13,
+        baseline_channels: int = 6,
+        hidden_channels: int = 32,
+        num_heads: int = 4,
+        num_layers: int = 2,
+        dropout: float = 0.1,
+    ) -> None:
         super().__init__()
         self.input_channels = input_channels
         self.baseline_channels = baseline_channels
@@ -85,7 +93,7 @@ class SpatiotemporalMTLNet(nn.Module):
             d_model=hidden_channels,
             nhead=num_heads,
             dim_feedforward=hidden_channels * 4,
-            dropout=0.1,
+            dropout=dropout,
             activation="gelu",
             batch_first=True
         )
@@ -94,7 +102,7 @@ class SpatiotemporalMTLNet(nn.Module):
         self.cross_attention = nn.MultiheadAttention(
             embed_dim=hidden_channels,
             num_heads=num_heads,
-            dropout=0.1,
+            dropout=dropout,
             batch_first=True
         )
         self.cross_norm = nn.LayerNorm(hidden_channels)

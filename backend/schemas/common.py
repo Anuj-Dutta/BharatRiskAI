@@ -14,7 +14,6 @@ class ZoneOut(BaseModel):
     population_density: float
     population: int
     historical_flood_count: int
-    citizen_report_count: int
     risk_score: float
     risk_category: str
     area_km2: float
@@ -22,15 +21,6 @@ class ZoneOut(BaseModel):
 
     class Config:
         from_attributes = True
-
-
-class ReportCreate(BaseModel):
-    latitude: float
-    longitude: float
-    water_level_cm: float = Field(ge=0, le=500)
-    description: str = Field(min_length=3, max_length=1000)
-    photo_url: str | None = None
-    severity: str = "MEDIUM"
 
 
 class EmergencyCreate(BaseModel):

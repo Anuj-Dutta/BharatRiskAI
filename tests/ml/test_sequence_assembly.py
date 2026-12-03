@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -44,6 +44,31 @@ def test_assembles_canonical_shapes_and_preserves_grid_values(tmp_path: Path):
     assert samples[0]["targets"].shape == (5, 3, 2, 3)
     assert np.all(samples[0]["inputs"][0] == 0)
     assert np.all(samples[0]["targets"] == 0)
+
+
+def test_sequence_anchor_and_horizon_obey_configured_date_window(tmp_path: Path):
+    features = tmp_path / "features"
+    features.mkdir()
+    anchor = _features(features)
+    labels = _labels(tmp_path, anchor)
+
+    samples = assemble_sequences(
+        features,
+        labels,
+        label_root=tmp_path,
+        start_date=date(2024, 1, 1),
+        end_date=date(2024, 1, 1),
+    )
+
+    assert len(samples) == 1
+    with pytest.raises(ValueError, match="No valid"):
+        assemble_sequences(
+            features,
+            labels,
+            label_root=tmp_path,
+            start_date=date(2024, 1, 2),
+            end_date=date(2024, 1, 2),
+        )
 
 
 def test_missing_cadence_does_not_get_fabricated(tmp_path: Path):

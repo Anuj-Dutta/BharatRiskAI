@@ -1,4 +1,4 @@
-// Minimal IndexedDB wrapper for queued reports/emergencies
+// Minimal IndexedDB wrapper for queued emergency requests.
 const DB_NAME = 'bharatrisk_offline_v1';
 const STORE = 'queue';
 

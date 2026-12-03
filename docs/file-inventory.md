@@ -16,9 +16,9 @@ This inventory excludes `frontend/node_modules`, generated build output, logs, d
 
 | Directory | Files |
 |---|---|
-| `backend/api` | `__init__.py`, `dashboard.py`, `emergencies.py`, `health.py`, `nowcast.py`, `recommendations.py`, `reports.py`, `satellite.py`, `zones.py` |
-| `backend/services` | `__init__.py`, `alert_delivery.py`, `emergency_service.py`, `geospatial_service.py`, `nowcast_service.py`, `recommendation_service.py`, `report_service.py`, `risk_service.py`, `state_service.py` |
-| `backend/schemas` | `__init__.py`, `common.py`, `emergency.py`, `nowcast.py`, `recommendation.py`, `report.py`, `risk.py` |
+| `backend/api` | `__init__.py`, `dashboard.py`, `emergencies.py`, `health.py`, `nowcast.py`, `recommendations.py`, `satellite.py`, `zones.py` |
+| `backend/services` | `__init__.py`, `alert_delivery.py`, `emergency_service.py`, `geospatial_service.py`, `nowcast_service.py`, `recommendation_service.py`, `risk_service.py`, `state_service.py` |
+| `backend/schemas` | `__init__.py`, `common.py`, `emergency.py`, `nowcast.py`, `recommendation.py`, `risk.py` |
 | `backend/database` | `__init__.py`, `connection.py`, `crud.py`, `local_db.py` |
 | `backend/config` | `__init__.py`, `logging.py`, `settings.py` |
 | `backend/middleware` | `__init__.py`, `exposure_lock.py`, `rate_limit.py`, `request_id.py` |
@@ -31,7 +31,6 @@ Routes observed in [`backend/api/`](../backend/api/):
 - Dashboard/connectivity: `/dashboard`, `/connectivity`
 - Zones/risk: `/zones`, `/risk`, `/risk/{zone_id}`
 - Nowcast: `/nowcast/city`, `/nowcast/zone/{zone_id}`, `/nowcast/zone/{zone_id}/xai`, `/nowcast/alerts`
-- Reports: `/report`, `/reports`
 - Emergencies: `/emergency`, `/emergencies`, `/emergency/{emergency_id}/assign`
 - Recommendations: `/recommendations`, `/resources`
 - Satellite: `/satellite/status`, `/satellite/latest/{zone_id}`, `/satellite/download/{zone_id}`, `/satellite/process/{zone_id}`
@@ -55,7 +54,7 @@ Routes observed in [`backend/api/`](../backend/api/):
 | `scripts/evaluation` | `evaluate.py` |
 | `scripts/inference` | `historical_replay.py` |
 
-## ML and reports
+## ML and scientific artifacts
 
 - `ml/nowcasting`: `architecture.py`, `features.py`, `inference.py`, `model.py`
 - `ml/models`: `__init__.py`, `baseline.py`, `model_loader.py`, `random_forest.py`
@@ -70,16 +69,15 @@ Routes observed in [`backend/api/`](../backend/api/):
 | `worker/tasks/weather_sync.py` | Invoke latest ingestion for weather |
 | `worker/tasks/satellite_sync.py` | Invoke latest ingestion for satellite |
 | `worker/tasks/risk_update.py` | Validate supplied nowcast outputs |
-| `worker/tasks/report_processing.py` | Process reports |
 | `worker/tasks/alert_processing.py` | Process and deliver alerts |
 | `worker/worker.py` | Execute task sequence on an interval |
 
 ## Frontend
 
-- Pages: `Dashboard.jsx`, `EmergencyCenter.jsx`, `ProjectDetails.jsx`, `Reports.jsx`, `RiskAnalysis.jsx`, `Settings.jsx`
+- Pages: `Dashboard.jsx`, `EmergencyCenter.jsx`, `ProjectDetails.jsx`, `RiskAnalysis.jsx`, `Settings.jsx`
 - Layout/common components: `components/layout/*`, `components/common/*`
-- Domain components: `components/map/*`, `components/nowcast/*`, `components/risk/*`, `components/reports/*`, `components/emergency/*`, `components/recommendation/*`, `components/mesh/*`
-- API clients: `services/api.js`, `emergencyApi.js`, `nowcastApi.js`, `recommendationApi.js`, `reportApi.js`, `riskApi.js`, `demoData.js`
+- Domain components: `components/map/*`, `components/nowcast/*`, `components/risk/*`, `components/emergency/*`, `components/recommendation/*`, `components/mesh/*`
+- API clients: `services/api.js`, `emergencyApi.js`, `nowcastApi.js`, `recommendationApi.js`, `riskApi.js`, `demoData.js`
 - Stores: `store/emergencyStore.js`, `notificationStore.js`, `preferencesStore.js`, `riskStore.js`, `uiStore.js`
 - Offline: `offline/indexedDB.js`, `offline/offlineQueue.js`, `offline/serviceWorker.js`, `offline/syncManager.js`
 - Utilities: `utils/format.js`, `utils/geo.js`, `utils/network.js`, `utils/validation.js`

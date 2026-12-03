@@ -18,7 +18,7 @@ export function score(zone) {
     Math.max(0, (20 - zone.elevation) / 20) * 15 +
     Math.max(0, (100 - zone.drainage_score) / 100) * 20 +
     Math.min(zone.population_density / 32000, 1) * 10 +
-    Math.min((zone.historical_flood_count * 2 + zone.citizen_report_count * 5) / 40, 1) * 5) * 10) / 10;
+    Math.min(zone.historical_flood_count / 20, 1) * 5) * 10) / 10;
 }
 
 export function breakdown(zone) {
@@ -28,7 +28,7 @@ export function breakdown(zone) {
     low_elevation: Math.max(0, (20 - zone.elevation) / 20) * 15,
     poor_drainage: Math.max(0, (100 - zone.drainage_score) / 100) * 20,
     population_exposure: Math.min(zone.population_density / 32000, 1) * 10,
-    history_and_reports: Math.min((zone.historical_flood_count * 2 + zone.citizen_report_count * 5) / 40, 1) * 5,
+    historical_floods: Math.min(zone.historical_flood_count / 20, 1) * 5,
   };
   const total = Object.values(contributions).reduce((sum, value) => sum + value, 0) || 1;
   return Object.fromEntries(Object.entries(contributions).map(([key, value]) => [key, Math.round(value * 1000 / total) / 10]));
@@ -39,7 +39,7 @@ export function demoZones() {
     const zone = {
       id: index + 1, name: row[0], latitude: row[1], longitude: row[2], rainfall_24h: row[3], rainfall_7d: row[4],
       elevation: row[5], drainage_score: row[6], population_density: row[7], population: row[8],
-      historical_flood_count: row[9], citizen_report_count: 0, area_km2: row[10],
+      historical_flood_count: row[9], area_km2: row[10],
     };
     zone.risk_score = score(zone); zone.risk_category = riskCategory(zone.risk_score); zone.breakdown = breakdown(zone);
     return zone;
@@ -49,7 +49,7 @@ export function demoZones() {
 export function recommendations(zone = demoZones()[0]) {
   return [
     { priority: 1, action: 'issue evacuation alert', resource_type: 'emergency_personnel', quantity: 1, reason: `${zone.name} is ${zone.risk_category} with ${zone.population.toLocaleString('en-IN')} people exposed.` },
-    { priority: 2, action: 'deploy rescue team', resource_type: 'rescue_team', quantity: 3, reason: 'Low elevation, heavy rainfall, and citizen intelligence increase rescue urgency.' },
+    { priority: 2, action: 'deploy rescue team', resource_type: 'rescue_team', quantity: 3, reason: 'Low elevation, heavy rainfall, and weak drainage increase rescue urgency.' },
     { priority: 3, action: 'deploy boat', resource_type: 'boat', quantity: 3, reason: 'Flooded road links may block ground access.' },
     { priority: 4, action: 'deploy water pump', resource_type: 'water_pump', quantity: 4, reason: 'Drainage efficiency is below safe operating threshold.' },
     { priority: 5, action: 'open shelter', resource_type: 'shelter', quantity: 1, reason: 'Shelter capacity should be ready before evacuation begins.' },
@@ -72,7 +72,6 @@ export function demoDashboard() {
     },
     zones: dz,
     recommendations: recommendations(dz[0]),
-    reports: [{ id: 1, zone_id: 1, severity: 'HIGH', water_level_cm: 48, description: 'Water above footpath near Dhapa connector.', created_at: new Date().toISOString() }],
     emergencies: [],
     risk_trend: [{ time: '06:00', risk: 52 }, { time: '09:00', risk: 61 }, { time: '12:00', risk: overall }, { time: '15:00', risk: 77 }, { time: '18:00', risk: 84 }],
   };

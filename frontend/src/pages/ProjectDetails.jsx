@@ -86,7 +86,7 @@ const sections = [
   {
     icon: Activity,
     title: "Operational workflow",
-    text: "Data is ingested, normalized, persisted, and passed to inference. Risk maps and explainable triggers are shown to operators, citizens can submit reports or SOS messages, alerts are delivered when thresholds are crossed, and all important actions remain visible in dedicated sections.",
+    text: "Data is ingested, normalized, persisted, and passed to inference. Risk maps and explainable triggers are shown to operators, while alerts are delivered when configured thresholds are crossed.",
   },
 ];
 
@@ -153,7 +153,7 @@ export default function ProjectDetails() {
             "IMDAA atmosphere",
             "ML inference",
             "Risk map + XAI",
-            "Alerts + SOS",
+            "Risk maps + alerts",
           ].map((item, index) => (
             <div className="project-pipeline-step" key={item}>
               <span>{String(index + 1).padStart(2, "0")}</span>

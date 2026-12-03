@@ -127,6 +127,14 @@ class NowcastingInferenceEngine:
         if not isinstance(channels, list) or len(channels) != expected_channels:
             count = len(channels) if isinstance(channels, list) else 0
             raise ValueError(f"Expected {expected_channels} channels, got {count}")
+        from reports.unified_feature_schema import BASELINE_ORDER, CHANNEL_ORDER
+
+        expected_names = list(CHANNEL_ORDER) + [f"baseline_{name}" for name in BASELINE_ORDER]
+        actual_names = [stats.get("name") if isinstance(stats, dict) else None for stats in channels]
+        if actual_names != expected_names:
+            raise ValueError(
+                f"Normalization channel order does not match model contract: {actual_names}"
+            )
         for index, stats in enumerate(normalization_stats["channels"]):
             try:
                 valid = (isinstance(stats, dict)

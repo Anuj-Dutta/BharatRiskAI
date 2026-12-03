@@ -5,12 +5,16 @@ import torch
 
 from ml.nowcasting.architecture import SpatiotemporalMTLNet
 from ml.nowcasting.inference import NowcastingInferenceEngine
+from reports.unified_feature_schema import BASELINE_ORDER, CHANNEL_ORDER
 
 
 def _normalization():
     return {
         "method": "training-only per-channel standardization",
-        "channels": [{"mean": 0.0, "std": 1.0} for _ in range(19)],
+        "channels": [
+            {"name": name, "mean": 0.0, "std": 1.0}
+            for name in list(CHANNEL_ORDER) + [f"baseline_{name}" for name in BASELINE_ORDER]
+        ],
     }
 
 
@@ -70,3 +74,11 @@ def test_sidecar_normalization_is_supported_and_required_for_prediction(tmp_path
 
     engine.load_normalization(str(scaler))
     assert engine.normalization_stats is not None
+
+
+def test_normalization_channel_order_must_match_model_contract():
+    normalization = _normalization()
+    normalization["channels"][0]["name"] = "wrong_feature"
+
+    with pytest.raises(ValueError, match="channel order"):
+        NowcastingInferenceEngine._validate_normalization(normalization)

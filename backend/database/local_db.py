@@ -34,7 +34,6 @@ DEFAULT_ZONES: List[Dict[str, Any]] = [
         "population_density": 18500.0,
         "population": 41000,
         "historical_flood_count": 12,
-        "citizen_report_count": 2,
         "risk_score": 88.4,
         "risk_category": "CRITICAL",
         "area_km2": 3.1,
@@ -51,7 +50,6 @@ DEFAULT_ZONES: List[Dict[str, Any]] = [
         "population_density": 23600.0,
         "population": 38500,
         "historical_flood_count": 8,
-        "citizen_report_count": 1,
         "risk_score": 79.2,
         "risk_category": "CRITICAL",
         "area_km2": 2.4,
@@ -68,7 +66,6 @@ DEFAULT_ZONES: List[Dict[str, Any]] = [
         "population_density": 17500.0,
         "population": 32000,
         "historical_flood_count": 6,
-        "citizen_report_count": 0,
         "risk_score": 64.5,
         "risk_category": "HIGH",
         "area_km2": 3.8,
@@ -85,7 +82,6 @@ DEFAULT_ZONES: List[Dict[str, Any]] = [
         "population_density": 28200.0,
         "population": 46000,
         "historical_flood_count": 10,
-        "citizen_report_count": 1,
         "risk_score": 82.1,
         "risk_category": "CRITICAL",
         "area_km2": 2.9,
@@ -102,7 +98,6 @@ DEFAULT_ZONES: List[Dict[str, Any]] = [
         "population_density": 21400.0,
         "population": 39800,
         "historical_flood_count": 7,
-        "citizen_report_count": 0,
         "risk_score": 69.8,
         "risk_category": "HIGH",
         "area_km2": 4.2,
@@ -119,7 +114,6 @@ DEFAULT_ZONES: List[Dict[str, Any]] = [
         "population_density": 30800.0,
         "population": 27500,
         "historical_flood_count": 5,
-        "citizen_report_count": 0,
         "risk_score": 55.3,
         "risk_category": "HIGH",
         "area_km2": 1.8,
@@ -136,7 +130,6 @@ DEFAULT_ZONES: List[Dict[str, Any]] = [
         "population_density": 12200.0,
         "population": 24000,
         "historical_flood_count": 3,
-        "citizen_report_count": 0,
         "risk_score": 48.0,
         "risk_category": "MEDIUM",
         "area_km2": 5.2,
@@ -153,7 +146,6 @@ DEFAULT_ZONES: List[Dict[str, Any]] = [
         "population_density": 19100.0,
         "population": 30000,
         "historical_flood_count": 4,
-        "citizen_report_count": 0,
         "risk_score": 51.7,
         "risk_category": "HIGH",
         "area_km2": 3.6,
@@ -271,46 +263,6 @@ DEFAULT_RESOURCES: List[Dict[str, Any]] = [
     },
 ]
 
-DEFAULT_REPORTS: List[Dict[str, Any]] = [
-    {
-        "id": 1,
-        "zone_id": 1,
-        "latitude": 22.5465,
-        "longitude": 88.4382,
-        "water_level_cm": 65.0,
-        "description": "Severe waterlogging above 60cm near EM Bypass connector. Multiple vehicles stalled.",
-        "photo_url": None,
-        "severity": "CRITICAL",
-        "credible": True,
-        "created_at": "2026-10-09T15:15:00+00:00",
-    },
-    {
-        "id": 2,
-        "zone_id": 2,
-        "latitude": 22.5225,
-        "longitude": 88.3435,
-        "water_level_cm": 42.0,
-        "description": "Drainage backup near Kalighat temple approach road, water entering low-lying shops.",
-        "photo_url": None,
-        "severity": "HIGH",
-        "credible": True,
-        "created_at": "2026-10-09T15:00:00+00:00",
-    },
-    {
-        "id": 3,
-        "zone_id": 4,
-        "latitude": 22.5895,
-        "longitude": 88.3105,
-        "water_level_cm": 28.0,
-        "description": "Subway and underpass water accumulation restricting two-wheeler traffic.",
-        "photo_url": None,
-        "severity": "MEDIUM",
-        "credible": True,
-        "created_at": "2026-10-09T14:40:00+00:00",
-    },
-]
-
-
 class LocalPostgrestResponse:
     """Matches the response contract of postgrest-py / supabase-py."""
     def __init__(self, data: Optional[List[Dict[str, Any]]] = None, count: Optional[int] = None):
@@ -427,8 +379,6 @@ class LocalDatabase:
                 self.tables["emergencies"] = deepcopy(DEFAULT_EMERGENCIES)
             if "resources" not in self.tables or not self.tables["resources"]:
                 self.tables["resources"] = deepcopy(DEFAULT_RESOURCES)
-            if "citizen_reports" not in self.tables or not self.tables["citizen_reports"]:
-                self.tables["citizen_reports"] = deepcopy(DEFAULT_REPORTS)
             self.tables.setdefault("sync_queue", [])
             self.tables.setdefault("risk_assessments", [])
             self.tables.setdefault("recommendations", [])

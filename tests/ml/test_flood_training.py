@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from ml.preprocessing.clean import clean_frame
-from ml.training.train import load_training_data, train
+from ml.training.train import load_training_data, time_split, train
 
 
 FEATURES = [
@@ -15,7 +15,6 @@ FEATURES = [
     "drainage_score",
     "population_density",
     "historical_flood_count",
-    "citizen_report_count",
 ]
 
 
@@ -42,6 +41,14 @@ def test_training_rejects_duplicate_issue_times(tmp_path: Path):
         load_training_data(path, FEATURES)
 
 
+def test_time_split_keeps_approximately_twenty_percent_for_testing():
+    train_frame, test_frame = time_split(_dataset(12))
+
+    assert len(train_frame) == 10
+    assert len(test_frame) == 2
+    assert train_frame["issue_time"].max() < test_frame["issue_time"].min()
+
+
 def test_training_writes_proxy_metadata_and_model(tmp_path: Path):
     path = tmp_path / "training.csv"
     artifact = tmp_path / "model.joblib"
@@ -50,5 +57,20 @@ def test_training_writes_proxy_metadata_and_model(tmp_path: Path):
     result = train(path, FEATURES, "classification", artifact)
 
     assert artifact.exists()
-    assert result["train_rows"] == 9
-    assert result["test_rows"] == 3
+    assert result["train_rows"] == 10
+    assert result["test_rows"] == 2
+
+
+def test_random_forest_regression_accepts_continuous_user_targets(tmp_path: Path):
+    frame = _dataset()
+    frame["target"] = np.linspace(0.0, 1.0, len(frame))
+    path = tmp_path / "regression.csv"
+    artifact = tmp_path / "regression-model.joblib"
+    frame.to_csv(path, index=False)
+
+    result = train(path, FEATURES, "regression", artifact)
+
+    assert artifact.exists()
+    assert result["train_rows"] == 10
+    assert result["test_rows"] == 2
+    assert {"mae", "rmse", "r2"} <= result["metrics"].keys()

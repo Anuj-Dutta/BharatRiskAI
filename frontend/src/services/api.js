@@ -29,13 +29,6 @@ export const getCitywideNowcast = (live = true) => apiFetch(`/nowcast/city?live=
 export const getZoneNowcast = (zoneId, live = true) => apiFetch(`/nowcast/zone/${zoneId}?live=${live}`);
 export const getNowcastAlerts = (live = true) => apiFetch(`/nowcast/alerts?live=${live}`);
 
-// Report endpoints
-export const submitReport = (payload) => apiFetch('/report', {
-  method: 'POST',
-  body: JSON.stringify(payload),
-});
-export const getReports = () => apiFetch('/reports');
-
 // Emergency endpoints
 export const sendEmergency = (payload) => apiFetch('/emergency', {
   method: 'POST',

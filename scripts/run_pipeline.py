@@ -13,11 +13,10 @@ STAGES = {
     "features": ["scripts/features/satellite_features.py", "scripts/features/qpe_features.py", "scripts/features/dem_features.py", "scripts/features/build_unified_features.py"],
     "align": ["scripts/preprocessing/align_datasets.py"],
     "labels": ["scripts/labels/build_labels.py"],
-    "split": ["scripts/datasets/build_sequences.py"],
     "sequence": ["scripts/datasets/build_sequences.py"],
     "validate": ["scripts/validation/validate_dataset.py"],
     "normalize": ["scripts/training/fit_normalization.py"],
-    "train": ["scripts/training/train_multitask.py --epochs 100 --patience 15 --amp"],
+    "train": ["scripts/training/train_multitask.py"],
     "calibrate": ["scripts/calibration/calibrate.py"],
     "thresholds": ["scripts/calibration/select_thresholds.py"],
     "evaluate": ["scripts/evaluation/evaluate.py"],
@@ -40,7 +39,7 @@ def run(script_cmd: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--stage", choices=[*STAGES, "all"])
+    parser.add_argument("--stage", choices=[*STAGES, "all"], required=True)
     args = parser.parse_args()
     stages = list(STAGES) if args.stage == "all" else [args.stage]
     completed: set[str] = set()

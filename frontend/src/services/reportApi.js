@@ -1,1 +1,0 @@
-export { submitReport, getReports } from './api';

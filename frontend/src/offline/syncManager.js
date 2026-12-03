@@ -1,6 +1,5 @@
 import { allQueued, clearItem } from './indexedDB';
 import { sendEmergency } from '../services/emergencyApi';
-import { submitReport } from '../services/reportApi';
 import { useEmergencyStore } from '../store/emergencyStore';
 
 export async function syncQueued() {
@@ -11,10 +10,10 @@ export async function syncQueued() {
   let synced = 0;
   for (const item of items) {
     try {
-      if (item.type === 'report' || item.payload?.water_level_cm !== undefined) {
-        await submitReport(item.payload || item);
-      } else if (item.type === 'emergency' || item.payload?.emergency_type !== undefined) {
+      if (item.type === 'emergency' || item.payload?.emergency_type !== undefined) {
         await sendEmergency(item.payload || item);
+      } else {
+        continue;
       }
       if (item.id) {
         await clearItem(item.id);

@@ -54,6 +54,19 @@ def select_optimal_threshold(
     candidate_thresholds: np.ndarray,
 ) -> tuple[float, dict[str, float]]:
     """Select the threshold that maximizes CSI (Threat Score) with balanced F1/FAR tie-breaking."""
+    probabilities = np.asarray(probabilities, dtype=np.float64).ravel()
+    targets = np.asarray(targets, dtype=np.float64).ravel()
+    candidate_thresholds = np.asarray(candidate_thresholds, dtype=np.float64).ravel()
+    if probabilities.size == 0 or probabilities.shape != targets.shape:
+        raise ValueError("Threshold selection requires matching, non-empty validation arrays")
+    if not np.isfinite(probabilities).all() or not np.isfinite(targets).all():
+        raise ValueError("Threshold selection inputs must be finite")
+    if not np.isin(targets, (0, 1)).all() or not np.array_equal(np.unique(targets), np.array([0.0, 1.0])):
+        raise ValueError("Threshold selection requires both binary classes in validation data")
+    if candidate_thresholds.size == 0 or not np.isfinite(candidate_thresholds).all():
+        raise ValueError("At least one finite candidate threshold is required")
+    if ((candidate_thresholds < 0) | (candidate_thresholds > 1)).any():
+        raise ValueError("Candidate thresholds must be probabilities between 0 and 1")
     best_thresh = None
     best_csi = -1.0
     best_metrics = None
@@ -88,7 +101,9 @@ def select_optimal_threshold(
                     best_thresh = float(thresh)
                     best_metrics = metrics
 
-    return float(best_thresh if best_thresh is not None else 0.5), (best_metrics or calculate_metrics(probabilities, targets, 0.5))
+    if best_thresh is None or best_metrics is None:
+        raise ValueError("No validation threshold could be selected")
+    return best_thresh, best_metrics
 
 
 def select_thresholds() -> dict:

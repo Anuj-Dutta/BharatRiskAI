@@ -23,7 +23,7 @@ def recommendations_for_zone(db: Client, zone: dict) -> list[dict]:
 
     if critical:
         add(1, "issue evacuation alert", "emergency_personnel", 1, f"{zone['name']} is critical with {zone['population']:,} people exposed.")
-        add(2, "deploy rescue team", "rescue_team", min(3, pop_factor + 1), "Low elevation, heavy rainfall, and field reports raise rescue urgency.")
+        add(2, "deploy rescue team", "rescue_team", min(3, pop_factor + 1), "Low elevation, heavy rainfall, and weak drainage raise rescue urgency.")
         add(3, "deploy boat", "boat", min(4, pop_factor + 1), "Waterlogging risk can block ground access in dense wards.")
     elif zone["risk_category"] == "HIGH":
         add(1, "deploy water pump", "water_pump", min(3, pop_factor), "High runoff and weak drainage can be reduced before the peak.")

@@ -15,6 +15,6 @@ def heuristic_predict(row: dict) -> float:
         + max(0, (20 - row["elevation"]) / 20) * 15
         + max(0, (100 - row["drainage_score"]) / 100) * 20
         + min(row["population_density"] / 32000, 1) * 10
-        + min((row["historical_flood_count"] * 2 + row["citizen_report_count"] * 5) / 40, 1) * 5,
+        + min(row["historical_flood_count"] / 20, 1) * 5,
         1,
     )

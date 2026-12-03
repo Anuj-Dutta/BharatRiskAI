@@ -29,7 +29,6 @@ from backend.api import (
     health,
     nowcast,
     recommendations,
-    reports,
     satellite,
     zones,
 )
@@ -100,7 +99,6 @@ for router in [
     nowcast.router,
     dashboard.router,
     zones.router,
-    reports.router,
     emergencies.router,
     recommendations.router,
     satellite.router,

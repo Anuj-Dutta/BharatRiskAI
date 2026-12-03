@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import csv
 import json
-from datetime import datetime, timedelta
+from collections import Counter
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 import numpy as np
+import yaml
 
 from reports.unified_feature_schema import (
     CHANNEL_ORDER,
@@ -99,14 +101,68 @@ def _find_label(target_time: datetime, hazard: str, lookup: dict[tuple[datetime,
     return None
 
 
+def target_group_date(timestamp: str) -> str:
+    """Group each sample by its final target date so targets cannot cross splits."""
+    anchor = _timestamp(timestamp)
+    forecast_minutes = TARGET_HORIZON_OFFSETS[-1] * TEMPORAL_INTERVAL_MINUTES
+    return (anchor + timedelta(minutes=forecast_minutes)).date().isoformat()
+
+
+def split_event_dates(
+    samples: list[Mapping[str, Any]],
+    development_fraction: float,
+    validation_fraction: float,
+) -> tuple[set[str], set[str], set[str]]:
+    """Split whole dates chronologically; validation stays inside the 80% development set."""
+    if not 0 < development_fraction < 1:
+        raise ValueError("development_fraction must be between 0 and 1")
+    if not 0 < validation_fraction < 1:
+        raise ValueError("validation_fraction must be between 0 and 1")
+    date_counts = Counter(str(sample["event_id"]) for sample in samples)
+    dates = sorted(date_counts)
+    if len(dates) < 3:
+        raise ValueError("At least three independent date groups are required for train/validation/test")
+
+    def nearest_boundary(groups: list[str], target_count: float, minimum_left: int) -> int:
+        possible = range(minimum_left, len(groups))
+        return min(
+            possible,
+            key=lambda boundary: (
+                abs(sum(date_counts[date] for date in groups[:boundary]) - target_count),
+                boundary,
+            ),
+        )
+
+    development_end = nearest_boundary(
+        dates,
+        sum(date_counts.values()) * development_fraction,
+        minimum_left=2,
+    )
+    development_dates = dates[:development_end]
+    validation_end = nearest_boundary(
+        development_dates,
+        sum(date_counts[date] for date in development_dates) * (1 - validation_fraction),
+        minimum_left=1,
+    )
+    return (
+        set(development_dates[:validation_end]),
+        set(development_dates[validation_end:]),
+        set(dates[development_end:]),
+    )
+
+
 def assemble_sequences(
     feature_dir: Path,
     labels: Iterable[Mapping[str, Any]],
     *,
     label_root: Path | None = None,
     output_dir: Path | None = None,
+    start_date: date | None = None,
+    end_date: date | None = None,
 ) -> list[dict[str, Any]]:
     """Assemble canonical ``(7 frames, +2..+6h)`` samples from real products."""
+    if start_date and end_date and start_date > end_date:
+        raise ValueError("start_date must be on or before end_date")
     feature_dir = Path(feature_dir)
     grids = discover_aligned_feature_grids(feature_dir)
     label_lookup = _label_lookup(labels, Path(label_root or feature_dir))
@@ -115,6 +171,11 @@ def assemble_sequences(
     samples: list[dict[str, Any]] = []
 
     for anchor in stamps:
+        if start_date and anchor.date() < start_date:
+            continue
+        last_target_time = anchor + interval * TARGET_HORIZON_OFFSETS[-1]
+        if end_date and last_target_time.date() > end_date:
+            continue
         input_times = [_find_stamp(anchor - interval * offset, grids) for offset in range(INPUT_FRAME_COUNT - 1, -1, -1)]
         target_times = [anchor + interval * offset for offset in TARGET_HORIZON_OFFSETS]
         if any(stamp is None for stamp in input_times):
@@ -169,7 +230,14 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--labels", type=Path, default=ROOT / "data" / "datasets" / "labels" / "labels.jsonl")
     parser.add_argument("--label-root", type=Path, default=ROOT)
     parser.add_argument("--output", type=Path, default=ROOT / "data" / "datasets" / "sequences")
+    parser.add_argument("--training-config", type=Path, default=ROOT / "configs" / "application" / "training.yaml")
     args = parser.parse_args(argv)
+    training_config = yaml.safe_load(args.training_config.read_text(encoding="utf-8")) or {}
+    period = training_config["historical_period"]
+    start_date = date.fromisoformat(period["start_date"])
+    end_date = date.fromisoformat(period["end_date"])
+    if not period.get("end_inclusive", True):
+        end_date -= timedelta(days=1)
     labels_path = args.labels
     records = [json.loads(line) for line in labels_path.read_text(encoding="utf-8").splitlines() if line.strip()] if labels_path.exists() else []
     unknown = sum(record.get("label") is None for record in records)
@@ -192,24 +260,26 @@ def main(argv: list[str] | None = None) -> None:
         (ROOT / "reports" / "data_readiness.md").write_text(report["markdown"], encoding="utf-8")
         (ROOT / "reports" / "data_readiness.json").write_text(json.dumps({key: value for key, value in report.items() if key != "markdown"}, indent=2), encoding="utf-8")
         raise RuntimeError(json.dumps({"status": "blocked", "reason": "Cannot build supervised sequences with unknown, invalid, or contract-invalid targets; null is not a negative label.", "unknown_label_records": unknown, "invalid_label_records": len(invalid), "contract_invalid_records": len(contract_invalid), "next_action": "Provide independent lightning/rainfall/flood observations; QPE and IMERG may support but cannot be confirmed truth."}))
-    built = assemble_sequences(args.features, records, label_root=args.label_root, output_dir=args.output)
-    samples = [{"event_id": row["timestamp"][:10], "timestamp": row["timestamp"], "input_path": str(Path(row["path"]).relative_to(ROOT)) if "path" in row else "", "target_path": str(Path(row["path"]).relative_to(ROOT)) if "path" in row else "", "split": "unassigned", "hazard_label_summary": "known labels required"} for row in built]
+    built = assemble_sequences(
+        args.features,
+        records,
+        label_root=args.label_root,
+        output_dir=args.output,
+        start_date=start_date,
+        end_date=end_date,
+    )
+    samples = [{"event_id": target_group_date(row["timestamp"]), "timestamp": row["timestamp"], "input_path": str(Path(row["path"]).relative_to(ROOT)) if "path" in row else "", "target_path": str(Path(row["path"]).relative_to(ROOT)) if "path" in row else "", "split": "unassigned", "hazard_label_summary": "known labels required"} for row in built]
     if not samples:
         raise RuntimeError("No valid 7-frame/5-horizon sequences can be constructed from the available timestamps.")
     dates = sorted({row["event_id"] for row in samples})
-    if len(dates) < 3:
-        raise RuntimeError(f"Event/date split blocked: only {len(dates)} independent date group is available; at least 3 are required for train/validation/test.")
-    
-    # Event/date-group split: whole dates stay in exactly one split so frames from
-    # the same day never leak across train/validation/test.
-    # Chronological groups are assigned without event-name or year assumptions.
-    # This keeps each date wholly in one split and works for any historical span.
-    n_dates = len(dates)
-    train_end = max(1, int(n_dates * 0.6))
-    validation_end = max(train_end + 1, int(n_dates * 0.8))
-    train_dates = set(dates[:train_end])
-    validation_dates = set(dates[train_end:validation_end])
-    test_dates = set(dates[validation_end:])
+    try:
+        train_dates, validation_dates, test_dates = split_event_dates(
+            samples,
+            development_fraction=float(training_config["development_fraction"]),
+            validation_fraction=float(training_config["validation_fraction"]),
+        )
+    except ValueError as exc:
+        raise RuntimeError(f"Event/date split blocked: {exc}") from exc
 
     for row in samples:
         if row["event_id"] in train_dates:
@@ -242,7 +312,13 @@ def main(argv: list[str] | None = None) -> None:
         writer = csv.DictWriter(handle, fieldnames=samples[0].keys())
         writer.writeheader()
         writer.writerows(samples)
-    print(f"Sequence stage complete: created {len(samples)} samples across {len(dates)} event dates: train={len([s for s in samples if s['split']=='train'])}, val={len([s for s in samples if s['split']=='validation'])}, test={len([s for s in samples if s['split']=='test'])}")
+    split_counts = Counter(row["split"] for row in samples)
+    print(
+        f"Sequence stage complete: {len(samples)} samples across {len(dates)} dates; "
+        f"development={split_counts['train'] + split_counts['validation']} "
+        f"(train={split_counts['train']}, validation={split_counts['validation']}), "
+        f"locked_test={split_counts['test']}"
+    )
 
 
 def blocked_readiness(records: list[dict]) -> dict:

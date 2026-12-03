@@ -60,7 +60,8 @@ python -m ml.training.train --dataset data/datasets/flood_proxy.parquet `
   --artifact ml/artifacts/flood_random_forest.joblib
 ```
 
-The trainer uses a chronological split and fits imputation inside an sklearn
+The trainer uses a chronological 80/20 split (rounded so the test set does not
+grow through integer truncation) and fits imputation inside an sklearn
 pipeline on the training partition. It does not create demo data, fill
 missing targets as negatives, or create a nowcasting artifact.
 

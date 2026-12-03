@@ -6,7 +6,6 @@ if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
 from worker.tasks.alert_processing import process_alerts
-from worker.tasks.report_processing import process_reports
 from worker.tasks.risk_update import update_risk
 from worker.tasks.weather_sync import sync_weather
 from worker.tasks.satellite_sync import sync_satellite
@@ -15,7 +14,7 @@ import time
 
 
 def run_once():
-    return [sync_satellite(), update_risk(), process_reports(), process_alerts()]
+    return [sync_satellite(), update_risk(), process_alerts()]
 
 
 if __name__ == "__main__":

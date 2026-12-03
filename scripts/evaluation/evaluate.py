@@ -40,14 +40,18 @@ def compute_metrics(
     probabilities: np.ndarray,
     targets: np.ndarray,
     threshold: float,
-) -> dict[str, float | int]:
+) -> dict[str, float | int | None]:
     """Calculate probabilistic and categorical verification scores for non-NaN pixels."""
+    if not np.isfinite(threshold) or not 0 <= threshold <= 1:
+        raise ValueError("threshold must be a finite probability between 0 and 1")
     valid_mask = np.isfinite(probabilities) & np.isfinite(targets) & np.isin(targets, (0, 1))
     p = probabilities[valid_mask].astype(np.float64)
     y = targets[valid_mask].astype(np.float64)
 
     if p.size == 0:
         raise ValueError("No valid finite test pixels found for metric computation.")
+    if ((p < 0) | (p > 1)).any():
+        raise ValueError("Forecast probabilities must be in the [0, 1] range")
 
     # Binarize using the validation-fitted operational threshold (keep as boolean for logical negation)
     binarized = p >= threshold
@@ -73,7 +77,7 @@ def compute_metrics(
     # Probabilistic verification metrics
     brier = float(np.mean((p - y) ** 2))
     ece = expected_calibration_error(p, y)
-    pr_auc = float(average_precision_score(observed, p)) if len(np.unique(observed)) > 1 else 1.0
+    pr_auc = float(average_precision_score(observed, p)) if len(np.unique(observed)) > 1 else None
 
     return {
         "threshold": float(threshold),
@@ -86,7 +90,7 @@ def compute_metrics(
         "f1_score": float(f1),
         "brier": float(brier),
         "brier_score": float(brier),
-        "pr_auc": float(pr_auc),
+        "pr_auc": pr_auc,
         "ece": float(ece),
         "precision": float(precision),
         "recall": float(recall),
@@ -99,6 +103,15 @@ def compute_metrics(
 
 
 def evaluate_test_split() -> dict:
+    index_path = ROOT / "data" / "datasets" / "final" / "index.csv"
+    if not index_path.exists():
+        raise FileNotFoundError(f"Dataset index not found at {index_path}. Build sequences first.")
+    with index_path.open(encoding="utf-8", newline="") as handle:
+        index_rows = list(csv.DictReader(handle))
+    test_rows = [row for row in index_rows if row.get("split") == "test"]
+    if not test_rows:
+        raise ValueError("Test evaluation requires a non-empty test split in the dataset index.")
+
     test_pred_path = ROOT / "data" / "datasets" / "final" / "test_predictions.npz"
     if not test_pred_path.exists():
         raise FileNotFoundError(
@@ -111,16 +124,16 @@ def evaluate_test_split() -> dict:
             f"Thresholds file not found at {thresholds_path}. Run thresholds stage first."
         )
 
-    thresh_payload = json.load(thresholds_path.open(encoding="utf-8"))
+    thresh_payload = json.loads(thresholds_path.read_text(encoding="utf-8"))
     per_horizon_thresholds = thresh_payload.get("per_horizon_thresholds", {})
 
-    # Load calibration parameters from validation
     cal_params_path = ROOT / "models" / "calibration" / "calibration_params.json"
-    cal_models = {}
-    if cal_params_path.exists():
-        cal_models = json.load(cal_params_path.open(encoding="utf-8")).get("models", {})
-    elif "calibration_parameters" in thresh_payload:
-        cal_models = thresh_payload["calibration_parameters"]
+    if not cal_params_path.exists():
+        raise FileNotFoundError(f"Validation-fitted calibration parameters not found at {cal_params_path}.")
+    cal_models = json.loads(cal_params_path.read_text(encoding="utf-8")).get("models", {})
+    for hazard in HAZARDS:
+        if hazard not in cal_models or not {"slope", "intercept"} <= set(cal_models[hazard]):
+            raise ValueError(f"Validation-fitted calibration parameters are missing for {hazard}.")
 
     # Ingest test predictions tensor: [B, 5, 3, 114, 84]
     with np.load(test_pred_path, allow_pickle=False) as data:
@@ -132,7 +145,15 @@ def evaluate_test_split() -> dict:
             f"Expected 5D test tensor [B, horizons, hazards, H, W], got shape {raw_probabilities.shape}"
         )
 
+    if raw_probabilities.shape != targets.shape:
+        raise ValueError(
+            f"Test prediction/target shape mismatch: {raw_probabilities.shape} != {targets.shape}"
+        )
     num_samples, num_horizons, num_hazards, height, width = raw_probabilities.shape
+    if num_samples != len(test_rows):
+        raise ValueError(
+            f"Test prediction count {num_samples} does not match test index count {len(test_rows)}."
+        )
     if num_horizons != len(HORIZONS):
         raise ValueError(f"Expected {len(HORIZONS)} horizons, got {num_horizons}")
     if num_hazards != len(HAZARDS):
@@ -147,11 +168,11 @@ def evaluate_test_split() -> dict:
             intercept = float(cal_models[h_name]["intercept"])
             cal_h = 1.0 / (1.0 + np.exp(-(slope * raw_h + intercept)))
         else:
-            cal_h = raw_h
+            raise ValueError(f"Missing validation-fitted calibration parameters for {h_name}.")
         calibrated_probabilities[:, :, h_idx, :, :] = cal_h
 
     # Disaggregate test tensor and compute metrics per hazard and lead time
-    nested_metrics: dict[str, dict[str, dict[str, float | int]]] = {}
+    nested_metrics: dict[str, dict[str, dict[str, float | int | None]]] = {}
 
     for h_idx, h_name in enumerate(HAZARDS):
         nested_metrics[h_name] = {}
@@ -161,13 +182,14 @@ def evaluate_test_split() -> dict:
             y_slice = targets[:, horiz_idx, h_idx, :, :].ravel()
 
             # Retrieve operational threshold
-            threshold_val = per_horizon_thresholds.get(h_name, {}).get(horiz_name, 0.5)
+            if h_name not in per_horizon_thresholds or horiz_name not in per_horizon_thresholds[h_name]:
+                raise ValueError(f"Validation-fitted threshold missing for {h_name} at {horiz_name}.")
+            threshold_val = float(per_horizon_thresholds[h_name][horiz_name])
 
             metrics = compute_metrics(p_slice, y_slice, float(threshold_val))
             nested_metrics[h_name][horiz_name] = metrics
 
-    # Also support 'flash flood' alias with space for universal lookup
-    nested_metrics["flash flood"] = nested_metrics["flash_flood"]
+    test_event_ids = sorted({row["event_id"] for row in test_rows})
 
     # 4. Artifact Serialization: Export to models/evaluation/test_metrics.json
     eval_dir = ROOT / "models" / "evaluation"
@@ -183,7 +205,7 @@ def evaluate_test_split() -> dict:
         "status": "completed",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "evaluated_split": "test",
-        "test_event_ids": sorted(test_df["event_id"].unique().tolist()),
+        "test_event_ids": test_event_ids,
         "test_samples": num_samples,
         "threshold_fit_split": "validation",
         "calibration_fit_split": "validation",
@@ -203,10 +225,10 @@ def evaluate_test_split() -> dict:
 
     # Output terminal summary table
     print("=" * 86)
-    print("STAGE: TEST EVALUATION (CYCLONE REMAL, UNSEEN TEST SPLIT - 14 SAMPLES)")
+    print("STAGE: LOCKED TEST-SPLIT EVALUATION")
     print("=" * 86)
     print(f"Spatial Grid:             {height} x {width} ({height * width} pixels per frame)")
-    print(f"Total Test Sequences:     {num_samples} across events {sorted(test_df['event_id'].unique())}")
+    print(f"Total Test Sequences:     {num_samples} across events {test_event_ids}")
     print(f"Calibration Applied:      Platt Scaling (Fitted on Validation Split Only)")
     print(f"Thresholds Applied:       CSI-Optimized (Fitted on Validation Split Only)")
     print("-" * 86)
@@ -215,8 +237,9 @@ def evaluate_test_split() -> dict:
     for h in HAZARDS:
         for hz in HORIZONS:
             m = nested_metrics[h][hz]
+            pr_auc = f"{m['pr_auc']:.4f}" if m["pr_auc"] is not None else "N/A"
             print(
-                f"{h:<16} {hz:<12} {m['threshold']:<12.2f} {m['csi']:<10.4f} {m['pod']:<10.4f} {m['brier']:<14.4f} {m['pr_auc']:<10.4f} {m['f1']:<10.4f}"
+                f"{h:<16} {hz:<12} {m['threshold']:<12.2f} {m['csi']:<10.4f} {m['pod']:<10.4f} {m['brier']:<14.4f} {pr_auc:<10} {m['f1']:<10.4f}"
             )
     print("=" * 86)
 

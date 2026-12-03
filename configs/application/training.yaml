@@ -6,6 +6,8 @@ weight_decay: 0.00001
 patience: 6
 num_workers: 0
 mixed_precision: true
+development_fraction: 0.8
+validation_fraction: 0.1
 historical_period:
   start_date: "2020-04-01"
   end_date: "2020-09-27"

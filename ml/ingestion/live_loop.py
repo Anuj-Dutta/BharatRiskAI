@@ -88,13 +88,8 @@ class MOSDACDownloader:
             return False
 
     def poll_for_new_data(self) -> Optional[str]:
-        """Poll MOSDAC for new data files."""
-        # Example: Poll a specific endpoint or directory
-        # This is a placeholder for the actual MOSDAC API or directory listing logic
-        # For now, we'll simulate a new file being available
+        """Find the newest unprocessed file already present in the local data directory."""
         new_files = []
-        
-        # Simulate checking for new files
         for root, _, files in os.walk(self.download_dir):
             for file in files:
                 if file == self.STATE_FILENAME:
@@ -116,47 +111,20 @@ class NowcastingIngestionLoop:
         self.downloader = MOSDACDownloader()
 
     def process_file(self, filepath: str) -> None:
-        """Process a single file and trigger inference."""
-        try:
-            # Simulate reading and parsing the file
-            # In a real scenario, this would involve parsing the MOSDAC data format
-            data = self._parse_mosdac_file(filepath)
-            
-            # Trigger inference
-            result = self.inference_engine.predict_nowcast(data)
-            
-            # Log the result
-            logging.info(f"Inference result: {result}")
-            
-            # Persist the source file's modification time so polling remains comparable.
-            processed_mtime = os.path.getmtime(filepath)
-            self.downloader._update_last_processed(processed_mtime)
-            self.downloader.last_processed = processed_mtime
-        except Exception as e:
-            logging.error(f"Error processing file {filepath}: {e}")
+        """Parse a source file and trigger inference when a real parser is configured."""
+        data = self._parse_mosdac_file(filepath)
+        result = self.inference_engine.predict_nowcast(data)
+        logging.info(f"Inference result: {result}")
+
+        processed_mtime = os.path.getmtime(filepath)
+        self.downloader._update_last_processed(processed_mtime)
+        self.downloader.last_processed = processed_mtime
 
     def _parse_mosdac_file(self, filepath: str) -> Dict[str, Any]:
-        """Parse MOSDAC data file into a dictionary."""
-        # Placeholder for actual parsing logic
-        # This is a mock implementation for demonstration
-        mock_data = {
-            "rainfall_15m_rate": 45.0,
-            "radar_reflectivity_dbz": 48.0,
-            "cape_j_kg": 2100.0,
-            "lifted_index": -4.0,
-            "elevation": 4.5,
-            "drainage_score": 35.0,
-            "iwv": 45.0,
-            "iwv_change": 5.0,
-            "ctt": -45.0,
-            "ctt_drop_rate": 2.5,
-            "qpe_mm_hr": 10.0,
-            "cin_j_kg": -80.0,
-            "low_level_convergence": 0.12,
-            "wind_shear_ms": 12.0,
-            "slope_degrees": 3.0,
-        }
-        return mock_data
+        """Stop rather than convert an unparsed source file into synthetic inputs."""
+        raise NotImplementedError(
+            f"No MOSDAC parser is configured for {filepath}; refusing synthetic inference inputs."
+        )
 
     def run(self, interval: int = 300) -> None:
         """Run the ingestion loop."""

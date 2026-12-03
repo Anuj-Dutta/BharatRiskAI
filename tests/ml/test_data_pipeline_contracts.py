@@ -3,7 +3,7 @@ import pytest
 
 from reports.unified_feature_schema import CHANNEL_ORDER, GRID_CONTRACT, validate_channel_order
 from scripts.calibration.calibrate import fit_temperature
-from scripts.datasets.build_sequences import blocked_readiness
+from scripts.datasets.build_sequences import blocked_readiness, split_event_dates, target_group_date
 from scripts.preprocessing.align_datasets import jitter_and_gaps
 
 
@@ -27,6 +27,31 @@ def test_sequence_readiness_keeps_unknown_and_invalid_labels_out_of_known_counts
     assert stats["negative"] == 1
     assert stats["positive"] == 0
     assert report["status"] == "blocked"
+
+
+def test_event_date_split_reserves_twenty_percent_for_locked_test():
+    samples = [
+        {"event_id": f"2024-01-{day:02d}"}
+        for day in range(1, 11)
+        for _ in range(10)
+    ]
+
+    train_dates, validation_dates, test_dates = split_event_dates(
+        samples,
+        development_fraction=0.8,
+        validation_fraction=0.1,
+    )
+
+    assert len(test_dates) == 2
+    assert len(train_dates | validation_dates) == 8
+    assert not (train_dates & validation_dates)
+    assert not (train_dates & test_dates)
+    assert not (validation_dates & test_dates)
+    assert max(train_dates | validation_dates) < min(test_dates)
+
+
+def test_target_group_date_uses_latest_forecast_valid_date():
+    assert target_group_date("2024-01-01T22:30:00+00:00") == "2024-01-02"
 
 
 def test_temporal_contract_reports_jitter_and_gaps_without_snapping():

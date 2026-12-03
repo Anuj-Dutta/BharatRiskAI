@@ -5,7 +5,6 @@ FEATURES = [
     "drainage_score",
     "population_density",
     "historical_flood_count",
-    "citizen_report_count",
 ]
 
 

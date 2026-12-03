@@ -1,7 +1,9 @@
 from datetime import datetime, timezone
 import os
 
-from ml.ingestion.live_loop import MOSDACDownloader
+import pytest
+
+from ml.ingestion.live_loop import MOSDACDownloader, NowcastingIngestionLoop
 
 
 def test_poll_for_new_data_discovers_new_file(tmp_path):
@@ -43,3 +45,10 @@ def test_legacy_iso_timestamp_is_normalized_to_epoch(tmp_path):
     (tmp_path / downloader.STATE_FILENAME).write_text(timestamp.isoformat(), encoding="utf-8")
 
     assert downloader._get_last_processed() == timestamp.timestamp()
+
+
+def test_unparsed_mosdac_files_are_not_replaced_with_synthetic_features(tmp_path):
+    loop = NowcastingIngestionLoop(inference_engine=None)
+
+    with pytest.raises(NotImplementedError, match="refusing synthetic inference inputs"):
+        loop._parse_mosdac_file(str(tmp_path / "observation.nc"))
